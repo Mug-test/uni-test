@@ -141,7 +141,7 @@ const D={"dims": [["T", "想透型", "做出来型", "你更享受把一个问�
 const hc=s=>{let h=2166136261;for(const c of "mug|"+s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)>>>0}return h.toString(36)};
 const $=s=>document.querySelector(s);
 const NQ=D.qs.length, N=NQ+1;
-let ans=Array(N).fill(null),cur=0;
+let ans=Array(N).fill(null),cur=0,busy=false;
 function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('active',s.id===id));window.scrollTo(0,0)}
 $('#go').onclick=()=>{const v=$('#code').value.trim(),r=$('#redeem');
  if(CODEH.includes(hc(v))){r.className='redeem ok';$('#msg').textContent='密码正确，开始吧';setTimeout(()=>{show('s-quiz');render()},350)}
@@ -156,11 +156,13 @@ function render(){
  const opts=last?q[1].map(o=>o[0]):q[2].map(o=>o[0]);
  $('#opts').innerHTML=opts.map((t,i)=>`<button class="opt${ans[cur]===i?' sel':''}" data-i="${i}"><i>${'ABCD'[i]}</i><span>${t}</span></button>`).join('');
  $('#back').style.visibility=cur?'visible':'hidden';
- document.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{ans[cur]=+b.dataset.i;render();setTimeout(()=>{if(cur<N-1){cur++;render()}else finish()},220)});
+ document.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{if(busy)return;busy=true;ans[cur]=+b.dataset.i;render();setTimeout(()=>{busy=false;const miss=ans.indexOf(null);if(cur<N-1){cur++;render()}else if(miss>=0){cur=miss;render()}else finish()},220)});
 }
-$('#back').onclick=()=>{if(cur>0){cur--;render()}};
-$('#again').onclick=()=>{ans=Array(N).fill(null);cur=0;show('s-quiz');render()};
-function finish(){show('s-load');setTimeout(()=>{$('#res').innerHTML=result();show('s-res');makeShare()},1400)}
+$('#back').onclick=()=>{if(busy)return;if(cur>0){cur--;render()}};
+$('#again').onclick=()=>{ans=Array(N).fill(null);cur=0;busy=false;show('s-quiz');render()};
+function finish(){const miss=ans.indexOf(null);if(miss>=0){cur=miss;show('s-quiz');render();return}
+ show('s-load');setTimeout(()=>{let h;try{h=result()}catch(e){cur=Math.max(0,ans.indexOf(null));show('s-quiz');render();$('#qd').textContent='有题没答上，请再点一次';return}
+  $('#res').innerHTML=h;show('s-res');makeShare()},1400)}
 
 function wrap(ctx,t,maxW){const out=[];let line='';for(const ch of t){if(ctx.measureText(line+ch).width>maxW&&line){out.push(line);line=ch}else line+=ch}if(line)out.push(line);return out}
 function rr(ctx,x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
